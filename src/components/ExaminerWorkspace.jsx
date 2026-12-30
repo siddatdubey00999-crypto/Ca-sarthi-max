@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Upload,
+  Camera,
   FileCheck2,
   X,
   AlertTriangle,
@@ -41,6 +42,7 @@ export default function ExaminerWorkspace({
   const [savedSticky, setSavedSticky] = useState(false);
 
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   useEffect(() => {
     if (prefillQuestion) {
@@ -125,26 +127,94 @@ export default function ExaminerWorkspace({
       : 0;
 
   return (
-    <div className="h-full overflow-y-auto px-3 py-5 sm:px-6">
-      <div className="mx-auto max-w-4xl space-y-6">
-        {/* Header Card */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                <FileCheck2 className="h-5 w-5 text-emerald-400" />
-                2-Pass Strict ICAI Handwritten Examiner
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Active Paper: <span className="font-semibold text-emerald-300">{paperKey}</span> • Pass 1 Faithful OCR + Pass 2 ICAI Step-Wise Marking
-              </p>
-            </div>
+    <div className="h-full overflow-y-auto px-3 py-4 pb-8 sm:px-6 sm:py-5">
+      <div className="mx-auto max-w-4xl space-y-5">
+        {/* Upload & Evaluation Card */}
+        <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 sm:p-5">
+          <div className="mb-4">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-white sm:text-lg">
+              <FileCheck2 className="h-5 w-5 text-emerald-400" />
+              Strict ICAI Handwritten Examiner
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Active Paper: <span className="font-semibold text-emerald-300">{paperKey}</span> • 2-Pass Faithful OCR + Step-Wise ICAI Marking
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          {/* Direct Camera + Gallery Upload Buttons */}
+          <div>
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleUpload}
+              className="hidden"
+            />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleUpload}
+              className="hidden"
+            />
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={images.length >= 4 || loading}
+                className="flex flex-col items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-4 text-center transition hover:bg-emerald-500/15 active:scale-[0.99] disabled:opacity-45"
+              >
+                <Camera className="mb-1.5 h-6 w-6 text-emerald-400" />
+                <span className="text-xs font-bold text-white sm:text-sm">Click Copy Photo</span>
+                <span className="mt-0.5 text-[10px] text-emerald-200/80">Open phone camera</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={images.length >= 4 || loading}
+                className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-[#080d19] px-3 py-4 text-center transition hover:border-sky-500/50 hover:bg-sky-500/5 active:scale-[0.99] disabled:opacity-45"
+              >
+                <Upload className="mb-1.5 h-6 w-6 text-sky-400" />
+                <span className="text-xs font-bold text-white sm:text-sm">
+                  Gallery ({images.length}/4)
+                </span>
+                <span className="mt-0.5 text-[10px] text-slate-400">Up to 4 answer sheets</span>
+              </button>
+            </div>
+
+            {images.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                {images.map((img, i) => (
+                  <div key={i} className="relative">
+                    <img
+                      src={img.previewUrl}
+                      alt={`Page ${i + 1}`}
+                      className="h-24 w-20 rounded-xl border border-slate-700 object-cover"
+                    />
+                    <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      P{i + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
+                      className="absolute -right-1.5 -top-1.5 rounded-full bg-rose-600 p-0.5 text-white shadow"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div className="sm:col-span-3">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                Question (Optional — sheet par likha ho toh auto-detect ho jayega)
+              <label className="mb-1 block text-xs font-medium text-slate-300">
+                Question (Optional — sheet par likha ho toh auto-detect hoga)
               </label>
               <textarea
                 rows={2}
@@ -155,7 +225,7 @@ export default function ExaminerWorkspace({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">Max Marks</label>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Max Marks</label>
               <input
                 type="number"
                 min="1"
@@ -167,63 +237,13 @@ export default function ExaminerWorkspace({
             </div>
           </div>
 
-          {/* Photo Upload Zone */}
-          <div className="mt-4">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleUpload}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={images.length >= 4 || loading}
-              className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-[#080d19] px-4 py-6 text-center transition hover:border-emerald-500/60 hover:bg-emerald-500/5 disabled:opacity-50"
-            >
-              <Upload className="mb-2 h-6 w-6 text-emerald-400" />
-              <span className="text-sm font-semibold text-white">
-                Upload Handwritten Answer Sheet Photos ({images.length}/4)
-              </span>
-              <span className="mt-1 text-xs text-slate-400">
-                Auto-compressed for crisp OCR • Supports Journal Tables, Working Notes & Law Case Studies
-              </span>
-            </button>
-
-            {images.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-3">
-                {images.map((img, i) => (
-                  <div key={i} className="relative">
-                    <img
-                      src={img.previewUrl}
-                      alt={`Page ${i + 1}`}
-                      className="h-24 w-20 rounded-lg border border-slate-700 object-cover"
-                    />
-                    <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
-                      P{i + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
-                      className="absolute -right-1.5 -top-1.5 rounded-full bg-rose-600 p-0.5 text-white"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* Optional Typed Answer */}
-          <div className="mt-4">
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">
+          <div className="mt-3">
+            <label className="mb-1 block text-xs font-medium text-slate-300">
               Or Type Your Answer (Optional if photos uploaded)
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={writtenAnswer}
               onChange={(e) => setWrittenAnswer(e.target.value)}
               placeholder="Write Provision of Law, Facts & Analysis, Conclusion..."
@@ -238,15 +258,15 @@ export default function ExaminerWorkspace({
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs text-slate-400">
-              {loading ? stageText : 'Strict ICAI marking — wrong section numbers & missing narrations deduct marks.'}
+              {loading ? stageText : 'Wrong section numbers & missing Working Notes/narrations deduct marks.'}
             </span>
             <button
               type="button"
               disabled={loading}
               onClick={handleEvaluate}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60 sm:w-auto"
             >
               {loading ? (
                 <>
@@ -256,7 +276,7 @@ export default function ExaminerWorkspace({
               ) : (
                 <>
                   <FileCheck2 className="h-4 w-4" />
-                  Evaluate Strictly (ICAI)
+                  Check Sheet Strictly (ICAI)
                 </>
               )}
             </button>
@@ -265,9 +285,9 @@ export default function ExaminerWorkspace({
 
         {/* Evaluation Scorecard */}
         {result && (
-          <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-[#0c1322] p-5 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-              <div>
+          <div className="space-y-4 rounded-2xl border border-emerald-500/35 bg-[#0c1322] p-4 shadow-xl sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-md bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
                     {result.gradeLabel || 'Evaluated'}
@@ -281,9 +301,10 @@ export default function ExaminerWorkspace({
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-slate-200">{result.examinerVerdict}</p>
               </div>
-              <div className="flex shrink-0 flex-col items-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3">
+              <div className="flex shrink-0 flex-col items-center rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5">
                 <div className="text-2xl font-extrabold text-emerald-300">
-                  {result.marksAwarded} <span className="text-sm font-medium text-slate-400">/ {result.maxMarks}</span>
+                  {result.marksAwarded}{' '}
+                  <span className="text-sm font-medium text-slate-400">/ {result.maxMarks}</span>
                 </div>
                 <div className="text-[11px] font-semibold text-emerald-200/80">{pct}% Score</div>
               </div>
@@ -296,7 +317,7 @@ export default function ExaminerWorkspace({
                   Step-Wise ICAI Marking Breakdown
                 </h3>
                 <div className="overflow-x-auto rounded-xl border border-slate-800">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full min-w-[440px] text-left text-xs">
                     <thead className="bg-slate-900/90 text-slate-300">
                       <tr>
                         <th className="px-3 py-2.5">Criterion / Step</th>
@@ -320,7 +341,7 @@ export default function ExaminerWorkspace({
               </div>
             )}
 
-            {/* Keywords & Red Pen Errors */}
+            {/* Keywords */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-slate-800 bg-[#080d19] p-3.5">
                 <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-emerald-300">
@@ -393,7 +414,7 @@ export default function ExaminerWorkspace({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-60"
                 >
                   <BookMarked className="h-3.5 w-3.5" />
-                  {savedMistake ? 'Saved to Mistake Notebook ✓' : 'Save to Mistake Notebook'}
+                  {savedMistake ? 'Saved to Mistake Book ✓' : 'Save to Mistake Book'}
                 </button>
               )}
               {result.stickyTakeaway && onSaveSticky && (
@@ -413,12 +434,12 @@ export default function ExaminerWorkspace({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-60"
                 >
                   <BookmarkPlus className="h-3.5 w-3.5" />
-                  {savedSticky ? 'Saved Sticky Card ✓' : 'Save Revision Sticky Card'}
+                  {savedSticky ? 'Saved Sticky Card ✓' : 'Save Sticky Card'}
                 </button>
               )}
             </div>
 
-            {/* Complete ICAI Model Answer */}
+            {/* Full ICAI Model Answer */}
             {result.icaiModelAnswer && (
               <div className="rounded-xl border border-slate-800 bg-[#080d19]">
                 <button
@@ -430,7 +451,7 @@ export default function ExaminerWorkspace({
                   {showModelAnswer ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 </button>
                 {showModelAnswer && (
-                  <div className="border-t border-slate-800 px-4 py-4">
+                  <div className="border-t border-slate-800 px-3.5 py-4 sm:px-4">
                     <MarkdownView content={result.icaiModelAnswer} paperKey={paperKey} />
                   </div>
                 )}

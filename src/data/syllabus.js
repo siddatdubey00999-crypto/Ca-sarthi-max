@@ -105,14 +105,14 @@ export const PAPERS = [
 ];
 
 export const CHAT_MODES = [
-  { id: 'chat', label: 'Deep Mentor', desc: 'Complete ICAI exam-grade answer with traps' },
-  { id: 'explain_exam', label: 'Concept + Exam Sheet', desc: 'Part 1 Hinglish logic + Part 2 exact ICAI wording' },
-  { id: 'sticky_notes', label: 'Sticky Notes', desc: 'Auto visual revision cards (1-click save)' },
-  { id: 'comparison', label: 'Distinction Table', desc: '7-9 row ICAI comparison table' },
-  { id: 'flowchart', label: 'Visual Flowchart', desc: 'Step-by-step decision & process flow' },
-  { id: 'calc_trick', label: '12-Digit Calc Hack', desc: 'Casio/Citizen keypress speed shortcuts' },
-  { id: 'case_study', label: 'Case Law Master', desc: 'Landmark cases + 3-step ICAI model answer' },
-  { id: 'trap_alert', label: 'ICAI Trap Radar', desc: 'Exposes common mistakes that cost marks' },
+  { id: 'chat', label: 'CA Professor', short: 'Professor', badge: 'Full ICAI', desc: 'Exhaustive ICAI Module answer + tables + traps + auto sticky cards' },
+  { id: 'explain_exam', label: 'Concept + Exam Sheet', short: 'Exam Sheet', badge: '2-Part', desc: 'Part 1 Hinglish logic + Part 2 full-marks ICAI wording' },
+  { id: 'sticky_notes', label: 'Sticky Notes Deck', short: 'Sticky Notes', badge: '5-6 Cards', desc: 'Auto visual revision cards (1-tap save to Study Vault)' },
+  { id: 'comparison', label: 'Distinction Table', short: 'Distinction', badge: '8-10 Rows', desc: 'Complete ICAI comparison matrix with memory hook' },
+  { id: 'flowchart', label: 'Visual Flowchart', short: 'Flowchart', badge: 'Step Flow', desc: 'Step-by-step accounting or legal decision flowchart' },
+  { id: 'calc_trick', label: '12-Digit Calc Hack', short: 'Calc Hack', badge: '30-Sec', desc: 'Casio/Citizen button-by-button speed shortcuts' },
+  { id: 'case_study', label: 'Case Law Master', short: 'Case Laws', badge: '3-Step Law', desc: 'Landmark cases + 6-mark Provision-Analysis-Conclusion' },
+  { id: 'trap_alert', label: 'ICAI Trap Radar', short: 'Trap Radar', badge: 'RTP/MTP', desc: 'Exposes 7-10 common mistakes that cost exam marks' },
 ];
 
 export const DEFAULT_SETTINGS = {

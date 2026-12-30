@@ -89,7 +89,7 @@ export default function StudyVault({
   });
 
   return (
-    <div className="h-full overflow-y-auto px-3 py-5 sm:px-6">
+    <div className="h-full overflow-y-auto px-3 py-4 pb-8 sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl space-y-5">
         {/* Sub-tab Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-3">

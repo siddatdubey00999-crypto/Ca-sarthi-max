@@ -125,10 +125,10 @@ function buildToolsForChat({ paperKey, mode, enableCodeExec, enableWebSearch, la
   return tools;
 }
 
-function buildGeminiPayload({ contents, systemInstruction, jsonMode, temperature, thinkingLevel, tools }) {
+function buildGeminiPayload({ contents, systemInstruction, jsonMode, temperature, thinkingLevel, tools, maxTokens = 16384 }) {
   const generationConfig = {
     temperature,
-    maxOutputTokens: 8192,
+    maxOutputTokens: maxTokens,
     ...(jsonMode && { responseMimeType: 'application/json' }),
     ...(thinkingLevel && {
       thinkingConfig: {
@@ -153,22 +153,23 @@ function buildGeminiPayload({ contents, systemInstruction, jsonMode, temperature
 function buildConfigLadder(thinkingLevel, tools) {
   const ladder = [];
   if (tools.length > 1 && thinkingLevel) {
-    ladder.push({ thinkingLevel, tools });
-    ladder.push({ thinkingLevel, tools: [tools[0]] });
-    ladder.push({ thinkingLevel, tools: [] });
-    ladder.push({ thinkingLevel: null, tools: [] });
+    ladder.push({ thinkingLevel, tools, maxTokens: 16384 });
+    ladder.push({ thinkingLevel, tools: [tools[0]], maxTokens: 16384 });
+    ladder.push({ thinkingLevel, tools: [], maxTokens: 16384 });
+    ladder.push({ thinkingLevel: null, tools: [], maxTokens: 8192 });
   } else if (tools.length === 1 && thinkingLevel) {
-    ladder.push({ thinkingLevel, tools });
-    ladder.push({ thinkingLevel, tools: [] });
-    ladder.push({ thinkingLevel: null, tools: [] });
+    ladder.push({ thinkingLevel, tools, maxTokens: 16384 });
+    ladder.push({ thinkingLevel, tools: [], maxTokens: 16384 });
+    ladder.push({ thinkingLevel: null, tools: [], maxTokens: 8192 });
   } else if (thinkingLevel) {
-    ladder.push({ thinkingLevel, tools: [] });
-    ladder.push({ thinkingLevel: null, tools: [] });
+    ladder.push({ thinkingLevel, tools: [], maxTokens: 16384 });
+    ladder.push({ thinkingLevel: null, tools: [], maxTokens: 8192 });
   } else if (tools.length > 0) {
-    ladder.push({ thinkingLevel: null, tools });
-    ladder.push({ thinkingLevel: null, tools: [] });
+    ladder.push({ thinkingLevel: null, tools, maxTokens: 16384 });
+    ladder.push({ thinkingLevel: null, tools: [], maxTokens: 8192 });
   } else {
-    ladder.push({ thinkingLevel: null, tools: [] });
+    ladder.push({ thinkingLevel: null, tools: [], maxTokens: 16384 });
+    ladder.push({ thinkingLevel: null, tools: [], maxTokens: 8192 });
   }
   return ladder;
 }
@@ -199,6 +200,7 @@ async function callGeminiJsonOrText({
           temperature,
           thinkingLevel: cfg.thinkingLevel,
           tools: cfg.tools,
+          maxTokens: cfg.maxTokens || 8192,
         });
 
         try {
@@ -347,6 +349,7 @@ async function openGeminiStream({ keys, models, contents, systemInstruction, tem
           temperature,
           thinkingLevel: cfg.thinkingLevel,
           tools: cfg.tools,
+          maxTokens: cfg.maxTokens || 8192,
         });
 
         try {

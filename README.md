@@ -1,34 +1,13 @@
-# CA Sarthi 2.0 — Cloudflare Pages Edition
+# CA Sarthi Pro — Cloudflare Pages PWA Edition
 
-Personal AI Deep Mentor, 2-Pass Strict ICAI Handwritten Examiner, Exam Test Arena, and Study Vault built exclusively for **ICAI CA Foundation (New Scheme 2024+)**.
+Personal Senior ICAI CA Foundation Professor (New Scheme 2024+), 2-Pass Strict Handwritten Examiner, Exam Test Arena, and Study Vault — now built as a full-screen installable mobile app (PWA).
 
-## 1-Click Deployment on Cloudflare Pages
+## Update Your Existing Cloudflare Pages Deployment (Zero Re-Setup)
+1. Upload/push all extracted files from this ZIP to your GitHub repo (`Ca-sarthi-max`, `main` branch).
+2. Cloudflare Pages will automatically detect the push, run `npm run build` -> `dist`, and update `ca-sarthi-max.pages.dev` in 1–2 minutes.
+3. Your saved `GEMINI_API_KEY` on Cloudflare stays untouched!
 
-### Step 1: Upload Code to a Fresh GitHub Repository
-- Create a new repository on GitHub (e.g., `ca-sarthi-v2`).
-- **From Phone (Easiest — Zero Folder Errors):**
-  1. Open your empty GitHub repo → click **Add file → Upload files** (or click **`<> Code` → `Codespaces` → `Create codespace on main`**).
-  2. In Codespaces, drag & drop `ca-sarthi-2.0-cloudflare.zip`, then run:
-     ```bash
-     unzip -o ca-sarthi-2.0-cloudflare.zip && rm ca-sarthi-2.0-cloudflare.zip
-     git add . && git commit -m "Launch CA Sarthi 2.0" && git push
-     ```
-- **From PC/Laptop:** Extract the zip and push all files to your new GitHub repo root (`package.json`, `functions/`, `lib/`, `src/`).
-
-### Step 2: Connect to Cloudflare Pages
-1. Open **dash.cloudflare.com** → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Select your `ca-sarthi-v2` GitHub repo.
-3. Use these exact Build Settings:
-   - **Framework preset:** `Vite`
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Open **Environment variables (advanced)** and add:
-   - **Variable name:** `GOOGLE_AI_API_KEY`
-   - **Value:** Your Google AI Studio key (`...EcZQ` — you can also put multiple keys separated by commas for automatic rotation!)
-   - *(Optional free backups — not mandatory)*:
-     - `GROQ_API_KEY` (for instant text failover if Google is ever busy)
-     - `OPENROUTER_API_KEY` (for DeepSeek R1 free reasoning failover)
-5. Click **Save and Deploy**!
-
-### Step 3: Verify Live Health
-Once deployed, open `https://your-project.pages.dev/api/health` or click **Settings** inside the app — you will see a green **"Server Google API Key Connected"** confirmation. No student ever has to enter an API key!
+## Install as a Full-Screen App on Phone
+1. Open `ca-sarthi-max.pages.dev` in Chrome.
+2. Tap the green **Install** button in the top bar (or Chrome 3 dots `⋮` -> **Install app**).
+3. Launch **CA Sarthi** directly from your home screen with zero browser bar!

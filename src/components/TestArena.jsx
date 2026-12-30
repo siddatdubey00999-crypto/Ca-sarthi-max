@@ -137,7 +137,7 @@ export default function TestArena({ paperKey, settings, onSaveMistake, onJumpToE
   };
 
   return (
-    <div className="h-full overflow-y-auto px-3 py-5 sm:px-6">
+    <div className="h-full overflow-y-auto px-3 py-4 pb-8 sm:px-6 sm:py-5">
       <div className="mx-auto max-w-4xl space-y-5">
         {/* Config Panel */}
         {!testData && (

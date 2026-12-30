@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
-import { BookmarkPlus, Check, ArrowDown, Sparkles } from 'lucide-react';
+import { BookmarkPlus, Check, ArrowDown, Sparkles, Loader2 } from 'lucide-react';
 
 marked.setOptions({
   gfm: true,
@@ -25,6 +25,17 @@ const TAG_STYLES = {
   violet: 'bg-violet-500/20 text-violet-300',
 };
 
+function safeJsonParseBlock(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/,\s*([}\]])/g, '$1');
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    return null;
+  }
+}
+
 function renderMarkdownWithMath(mdText) {
   if (!mdText) return '';
   const mathTokens = [];
@@ -34,7 +45,7 @@ function renderMarkdownWithMath(mdText) {
     return `%%CAMATH_${idx}%%`;
   };
 
-  // Protect code blocks first so math regex never touches code
+  // Protect fenced code blocks so math regex never touches code
   const codeBlocks = [];
   let text = mdText.replace(/```[\s\S]*?```/g, (m) => {
     const idx = codeBlocks.length;
@@ -61,8 +72,10 @@ function renderMarkdownWithMath(mdText) {
     USE_PROFILES: { html: true },
   });
 
-  // Wrap tables cleanly for mobile horizontal scrolling
-  html = html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
+  // Wrap tables cleanly for smooth mobile horizontal swiping
+  html = html
+    .replace(/<table>/g, '<div class="table-wrap"><table>')
+    .replace(/<\/table>/g, '</table></div>');
 
   // Substitute KaTeX safely after sanitization
   html = html.replace(/%%CAMATH_(\d+)%%/g, (_, i) => {
@@ -82,46 +95,56 @@ function renderMarkdownWithMath(mdText) {
   return html;
 }
 
-function parseSpecialBlocks(content) {
-  if (!content) return { cleanMarkdown: '', stickies: [], flow: null };
+function parseSpecialBlocks(content, isStreaming) {
+  if (!content) {
+    return { cleanMarkdown: '', stickies: [], flow: null, buildingSpecial: '' };
+  }
   let working = content;
   let stickies = [];
   let flow = null;
+  let buildingSpecial = '';
 
   working = working.replace(/```json_stickies\s*([\s\S]*?)```/gi, (_, jsonRaw) => {
-    try {
-      const parsed = JSON.parse(jsonRaw.trim());
-      if (Array.isArray(parsed)) stickies = parsed;
-      return '';
-    } catch {
-      return '';
-    }
+    const parsed = safeJsonParseBlock(jsonRaw);
+    if (Array.isArray(parsed)) stickies = [...stickies, ...parsed];
+    return '';
   });
 
   working = working.replace(/```json_flow\s*([\s\S]*?)```/gi, (_, jsonRaw) => {
-    try {
-      const parsed = JSON.parse(jsonRaw.trim());
-      if (parsed && Array.isArray(parsed.steps)) flow = parsed;
-      return '';
-    } catch {
-      return '';
-    }
+    const parsed = safeJsonParseBlock(jsonRaw);
+    if (parsed && Array.isArray(parsed.steps)) flow = parsed;
+    return '';
   });
 
-  return { cleanMarkdown: working.trim(), stickies, flow };
+  // Hide unfinished fenced json_stickies / json_flow while streaming so user never sees raw JSON
+  if (isStreaming) {
+    const openStickyIdx = working.search(/```json_stickies/i);
+    if (openStickyIdx !== -1) {
+      working = working.slice(0, openStickyIdx);
+      buildingSpecial = 'Revision Sticky Cards ban rahe hain...';
+    }
+    const openFlowIdx = working.search(/```json_flow/i);
+    if (openFlowIdx !== -1) {
+      working = working.slice(0, openFlowIdx);
+      buildingSpecial = 'Visual Flowchart ban raha hai...';
+    }
+  }
+
+  return { cleanMarkdown: working.trim(), stickies, flow, buildingSpecial };
 }
 
-export default function MarkdownView({ content, paperKey, onSaveSticky }) {
+const MarkdownView = memo(function MarkdownView({ content, paperKey, onSaveSticky, isStreaming = false }) {
   const [savedIds, setSavedIds] = useState({});
 
-  const { html, stickies, flow } = useMemo(() => {
-    const parsed = parseSpecialBlocks(content);
+  const { html, stickies, flow, buildingSpecial } = useMemo(() => {
+    const parsed = parseSpecialBlocks(content, isStreaming);
     return {
       html: renderMarkdownWithMath(parsed.cleanMarkdown),
       stickies: parsed.stickies,
       flow: parsed.flow,
+      buildingSpecial: parsed.buildingSpecial,
     };
-  }, [content]);
+  }, [content, isStreaming]);
 
   const handleSaveOne = (card, idx) => {
     if (!onSaveSticky) return;
@@ -145,10 +168,17 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
     <div className="space-y-4">
       {html && <div className="ca-markdown" dangerouslySetInnerHTML={{ __html: html }} />}
 
+      {buildingSpecial && (
+        <div className="inline-flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
+          <span>{buildingSpecial}</span>
+        </div>
+      )}
+
       {stickies.length > 0 && (
         <div className="space-y-3 pt-1">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
               <Sparkles className="h-3.5 w-3.5" />
               Revision Sticky Cards ({stickies.length})
             </span>
@@ -156,7 +186,7 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
               <button
                 type="button"
                 onClick={handleSaveAll}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 active:scale-95"
               >
                 <BookmarkPlus className="h-3.5 w-3.5" />
                 Save All to Vault
@@ -175,7 +205,9 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
                   <div>
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <h4 className="text-sm font-bold leading-snug text-white">{card.title}</h4>
-                      <span className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${TAG_STYLES[colorKey]}`}>
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${TAG_STYLES[colorKey]}`}
+                      >
                         {card.tag || 'Key Point'}
                       </span>
                     </div>
@@ -194,7 +226,7 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
                         type="button"
                         disabled={isSaved}
                         onClick={() => handleSaveOne(card, idx)}
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                           isSaved
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : 'bg-white/10 text-white hover:bg-white/20'
@@ -213,7 +245,7 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
       )}
 
       {flow && Array.isArray(flow.steps) && flow.steps.length > 0 && (
-        <div className="rounded-xl border border-sky-500/25 bg-slate-900/80 p-4">
+        <div className="rounded-xl border border-sky-500/30 bg-slate-900/90 p-3.5 sm:p-4">
           <div className="mb-3">
             <h4 className="text-sm font-bold text-sky-300">{flow.title}</h4>
             {flow.subtitle && <p className="text-xs text-slate-400">{flow.subtitle}</p>}
@@ -221,7 +253,7 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
           <div className="space-y-2">
             {flow.steps.map((st, idx) => (
               <React.Fragment key={idx}>
-                <div className="rounded-lg border border-slate-700/70 bg-slate-800/70 p-3">
+                <div className="rounded-lg border border-slate-700/75 bg-slate-800/80 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-300">
@@ -239,7 +271,7 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
                 </div>
                 {idx < flow.steps.length - 1 && (
                   <div className="flex justify-center">
-                    <ArrowDown className="h-4 w-4 text-sky-400/70" />
+                    <ArrowDown className="h-4 w-4 text-sky-400/75" />
                   </div>
                 )}
               </React.Fragment>
@@ -249,4 +281,6 @@ export default function MarkdownView({ content, paperKey, onSaveSticky }) {
       )}
     </div>
   );
-}
+});
+
+export default MarkdownView;

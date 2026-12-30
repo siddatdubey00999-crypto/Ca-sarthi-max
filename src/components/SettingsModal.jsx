@@ -10,11 +10,21 @@ import {
   ChevronDown,
   ChevronUp,
   RefreshCw,
+  Smartphone,
 } from 'lucide-react';
 import { checkServerHealth } from '../utils/api.js';
 import { exportAllBackup, importAllBackup } from '../utils/storage.js';
 
-export default function SettingsModal({ open, onClose, settings, onSave, onRestored }) {
+export default function SettingsModal({
+  open,
+  onClose,
+  settings,
+  onSave,
+  onRestored,
+  canInstall = false,
+  isInstalled = false,
+  onInstallApp,
+}) {
   const [draft, setDraft] = useState(settings);
   const [health, setHealth] = useState(null);
   const [checking, setChecking] = useState(false);
@@ -70,10 +80,10 @@ export default function SettingsModal({ open, onClose, settings, onSave, onResto
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-800 bg-[#0b1220] p-5 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between border-b border-slate-800 pb-3">
-          <h3 className="text-base font-bold text-white">CA Sarthi 2.0 Settings & Engine</h3>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center sm:p-3">
+      <div className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-slate-800 bg-[#0b1220] p-5 shadow-2xl sm:rounded-2xl">
+        <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
+          <h3 className="text-base font-extrabold text-white">CA Sarthi Pro — Settings & App</h3>
           <button
             type="button"
             onClick={onClose}
@@ -83,7 +93,37 @@ export default function SettingsModal({ open, onClose, settings, onSave, onResto
           </button>
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-4">
+          {/* Phone App Install Card */}
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                <div>
+                  <div className="text-xs font-bold text-white">
+                    {isInstalled ? 'App Installed on Phone ✓' : 'Install CA Sarthi Pro as Full-Screen App'}
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-emerald-100/80">
+                    {isInstalled
+                      ? 'Standalone full-screen app mode active hai.'
+                      : canInstall
+                      ? '1 tap mein home screen par asli app ki tarah install karo (bina Chrome bar ke).'
+                      : 'Chrome ke upar right 3 dots (⋮) par tap karo → "Install app" ya "Add to Home screen" chuno.'}
+                  </p>
+                </div>
+              </div>
+              {canInstall && !isInstalled && onInstallApp && (
+                <button
+                  type="button"
+                  onClick={onInstallApp}
+                  className="shrink-0 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400"
+                >
+                  Install Now
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Server Connection Diagnostics */}
           <div className="rounded-xl border border-slate-800 bg-[#080d19] p-3.5">
             <div className="flex items-center justify-between">
@@ -106,7 +146,7 @@ export default function SettingsModal({ open, onClose, settings, onSave, onResto
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   {health.googleKeyConfigured
                     ? `Server Google API Key Connected (${health.googleKeyCount} active key)`
-                    : 'Server connected, par GOOGLE_AI_API_KEY Cloudflare mein set nahi hai!'}
+                    : 'Server connected, par GEMINI_API_KEY Cloudflare mein set nahi hai!'}
                 </div>
                 <div className="text-[11px] text-slate-400">
                   Engine: {health.activeDeepModels?.slice(0, 3).join(' → ')} • Thinking: {health.thinkingLevel}
@@ -124,19 +164,19 @@ export default function SettingsModal({ open, onClose, settings, onSave, onResto
           <div>
             <label className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
               <Cpu className="h-3.5 w-3.5" />
-              AI Mentor Intelligence Profile
+              AI Professor Intelligence Profile
             </label>
             <select
               value={draft.modelTier}
               onChange={(e) => setDraft({ ...draft, modelTier: e.target.value })}
               className="w-full rounded-xl border border-slate-700 bg-[#080d19] px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
             >
-              <option value="deep">Deep Mentor — Gemini Helium (HIGH Thinking • Recommended)</option>
+              <option value="deep">CA Professor — Gemini Helium (HIGH Thinking • Recommended)</option>
               <option value="analytical">Analytical Engine — Gemini Hydrogen (HIGH Thinking • Maths/Accounts)</option>
-              <option value="fast">Quick Revision — Gemini 3.8 Flash (Balanced Speed)</option>
+              <option value="fast">Quick Revision — Gemini 3.8 Flash (Fast Speed)</option>
             </select>
             <p className="mt-1.5 text-[11px] text-slate-400">
-              Automatic failover active: agar koi model busy ho toh backend bina error agle verified model par switch kar dega.
+              Automatic failover active: koi model busy ho toh backend khud agle verified model par switch kar dega.
             </p>
           </div>
 
@@ -219,7 +259,7 @@ export default function SettingsModal({ open, onClose, settings, onSave, onResto
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-[#080d19] px-3 py-2.5 text-xs font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-white"
               >
                 <Download className="h-3.5 w-3.5 text-emerald-400" />
-                Export Backup (.json)
+                Export Backup
               </button>
               <input
                 ref={restoreRef}
@@ -264,7 +304,7 @@ export default function SettingsModal({ open, onClose, settings, onSave, onResto
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-slate-800 pt-4">
+        <div className="mt-5 flex justify-end gap-2 border-t border-slate-800 pt-4">
           <button
             type="button"
             onClick={onClose}

@@ -23,8 +23,22 @@ export function saveJSON(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Ignore storage quota issues gracefully
+    // Gracefully handle storage quota without freezing UI
   }
+}
+
+export function sanitizeChatsForStorage(chatsByPaper) {
+  const cleaned = {};
+  for (const [paper, list] of Object.entries(chatsByPaper || {})) {
+    if (!Array.isArray(list)) continue;
+    // Keep latest 40 messages per paper and strip heavy base64 previews to keep phone ultra-fast
+    cleaned[paper] = list.slice(-40).map((m) => {
+      if (!m || typeof m !== 'object') return m;
+      const { previews, streaming, ...rest } = m;
+      return rest;
+    });
+  }
+  return cleaned;
 }
 
 export function loadSettings() {
@@ -45,7 +59,7 @@ export function saveSettings(settings) {
 
 export function exportAllBackup() {
   const payload = {
-    app: 'CA Sarthi 2.0',
+    app: 'CA Sarthi Pro',
     exportedAt: new Date().toISOString(),
     settings: loadSettings(),
     chats: loadJSON(KEYS.CHATS, {}),
@@ -58,7 +72,7 @@ export function exportAllBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `ca-sarthi-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `ca-sarthi-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -68,7 +82,7 @@ export function importAllBackup(jsonObj) {
     throw new Error('Invalid backup file.');
   }
   if (jsonObj.settings) saveSettings(jsonObj.settings);
-  if (jsonObj.chats) saveJSON(KEYS.CHATS, jsonObj.chats);
+  if (jsonObj.chats) saveJSON(KEYS.CHATS, sanitizeChatsForStorage(jsonObj.chats));
   if (Array.isArray(jsonObj.stickies)) saveJSON(KEYS.STICKIES, jsonObj.stickies);
   if (Array.isArray(jsonObj.mistakes)) saveJSON(KEYS.MISTAKES, jsonObj.mistakes);
   if (jsonObj.syllabus) saveJSON(KEYS.SYLLABUS, jsonObj.syllabus);
